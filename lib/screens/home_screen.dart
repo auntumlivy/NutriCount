@@ -46,16 +46,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final n = DateTime.now();
     return DateTime(n.year, n.month, n.day + _offset);
   }
-  /// Nama makanan katalog admin (untuk menangani catatan lama
-  /// yang tersimpan sebelum field dariAdmin ada).
-  static final _namaKatalog = {
-    for (final k in BmiUtils.katalog) k.nama.toLowerCase(),
-  };
-
   /// Makanan dari admin tidak boleh diubah kalorinya oleh user.
   /// Makanan input user sendiri (seperti kimbab) boleh diedit.
-  bool _bisaDiedit(FoodLog f) =>
-      !f.dariAdmin && !_namaKatalog.contains(f.nama.trim().toLowerCase());
+  bool _bisaDiedit(FoodLog f) => !f.dariAdmin;
   void _geser(int delta) {
     final baru = (_offset + delta).clamp(-_batasHari, _batasHari).toInt();
     if (baru == _offset) return;

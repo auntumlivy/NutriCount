@@ -19,13 +19,19 @@ class CommunityRecipesScreen extends StatefulWidget {
 class _CommunityRecipesScreenState extends State<CommunityRecipesScreen> {
   static const _kategori = ['Underweight', 'Normal', 'Overweight', 'Obesitas'];
   final _fs = DataService.instance;
-  late final _semua = _fs.approvedRecipesStream();
+  // Resep yang diunggah admin (namaPembuat 'Admin') bukan resep komunitas;
+  // makanan dari admin sekarang masuk ke Rekomendasi Makanan.
+  late final _semua = _fs
+      .approvedRecipesStream()
+      .map((l) => l.where((r) => r.namaPembuat != 'Admin').toList());
   late final _saya = _fs.myRecipesStream();
   late final _bmi = _fs.bmiStream();
   String? _pilih;
 
-  void _buka(Recipe r) => Navigator.push(context,
-      MaterialPageRoute(builder: (_) => RecipeDetailScreen(resep: r)));
+  void _buka(Recipe r, {bool milikku = false}) => Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => RecipeDetailScreen(resep: r, bolehEdit: milikku)));
 
   @override
   Widget build(BuildContext context) {
@@ -116,8 +122,12 @@ class _CommunityRecipesScreenState extends State<CommunityRecipesScreen> {
                       _RecipeList(stream: _semua, kategori: aktif,
                           onTap: _buka,
                           kosong: 'Belum ada resep yang disetujui.'),
+                      // Resep Saya menampilkan semua kiriman milik user
+                      // (tidak disaring kategori) supaya resep yang baru
+                      // dikirim dan masih menunggu tetap terlihat.
                       _RecipeList(stream: _saya, kategori: aktif,
-                          onTap: _buka, tampilStatus: true,
+                          onTap: (r) => _buka(r, milikku: true),
+                          tampilStatus: true, saring: false,
                           kosong: 'Kamu belum mengirim resep.\n'
                               'Tekan "Kirim Resep" untuk mulai.'),
                     ]),
@@ -138,6 +148,7 @@ class _RecipeList extends StatelessWidget {
   final void Function(Recipe) onTap;
   final String kosong;
   final bool tampilStatus;
+  final bool saring; // true = hanya resep yang cocok dengan kategori terpilih
 
   const _RecipeList({
     required this.stream,
@@ -145,6 +156,7 @@ class _RecipeList extends StatelessWidget {
     required this.onTap,
     required this.kosong,
     this.tampilStatus = false,
+    this.saring = true,
   });
 
   @override
@@ -164,9 +176,13 @@ class _RecipeList extends StatelessWidget {
         if (semua.isEmpty) {
           return EmptyState(icon: Icons.menu_book_outlined, text: kosong);
         }
-        final resep = semua.where((r) =>
-        r.kategoriBMI == 'Semua Kategori' || r.kategoriBMI == kategori
-        ).toList();
+        final resep = saring
+            ? semua
+            .where((r) =>
+        r.kategoriBMI == 'Semua Kategori' ||
+            r.kategoriBMI == kategori)
+            .toList()
+            : semua;
 
         if (resep.isEmpty) {
           return EmptyState(icon: Icons.restaurant_menu_outlined,

@@ -77,20 +77,32 @@ Recipe _recipeFromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
   );
 }
 
-FoodRecommendation _foodRecommendationFromDoc(
-  DocumentSnapshot<Map<String, dynamic>> d,
-) {
+FoodRecommendation _recFromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
   final m = d.data()!;
-
   return FoodRecommendation(
     id: d.id,
     nama: m['nama'] ?? '',
-    kalori: (m['kalori'] ?? 0).toInt(),
-    kategori: m['kategori'] ?? 'Normal',
+    kalori: ((m['kalori'] ?? 0) as num).toInt(),
+    porsi: m['porsi'] ?? '1 porsi',
+    deskripsi: m['deskripsi'] ?? '',
+    bahan: List<String>.from(m['bahan'] ?? const []),
+    langkah: List<String>.from(m['langkah'] ?? const []),
     foto: m['foto'] ?? '',
-    emoji: m['emoji'] ?? '🍽️',
+    kategori: List<String>.from(m['kategori'] ?? const []),
+    dibuat: (m['dibuat'] as Timestamp?)?.toDate() ?? DateTime.now(),
   );
 }
+
+Map<String, dynamic> _recToMap(FoodRecommendation r) => {
+  'nama': r.nama,
+  'kalori': r.kalori,
+  'porsi': r.porsi,
+  'deskripsi': r.deskripsi,
+  'bahan': r.bahan,
+  'langkah': r.langkah,
+  'foto': r.foto,
+  'kategori': r.kategori,
+};
 
 /// Penyimpanan di Firebase Firestore (dipakai oleh lib/main_firebase.dart):
 /// users/{uid}
@@ -98,6 +110,7 @@ FoodRecommendation _foodRecommendationFromDoc(
 /// users/{uid}/food_logs/{id}
 /// users/{uid}/custom_foods/{id}
 /// recipes/{id}   (resep komunitas, ada field status: pending/approved/rejected)
+/// food_recommendations/{id}   (rekomendasi makanan dari admin per kategori BMI)
 class FirestoreService implements DataService {
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
@@ -209,29 +222,14 @@ class FirestoreService implements DataService {
   CollectionReference<Map<String, dynamic>> get _recipes =>
       _db.collection('recipes');
 
-  // ---------- REKOMENDASI MAKANAN BMI ----------
-  CollectionReference<Map<String, dynamic>> get _foodRecommendations =>
-      _db.collection('food_recommendations');
-
   // Diurutkan di sisi aplikasi supaya tidak butuh composite index Firestore.
-  Stream<List<Recipe>> _recipeStream(
-    Query<Map<String, dynamic>> q, {
-    bool terbaruDulu = true,
-    bool kecualikanAdmin = false,
-  }) =>
+  Stream<List<Recipe>> _recipeStream(Query<Map<String, dynamic>> q,
+      {bool terbaruDulu = true}) =>
       q.snapshots().map((s) {
-        final docs = kecualikanAdmin
-            ? s.docs
-                .where((d) => d.data()['jenisPembuat'] != 'admin')
-                .toList()
-            : s.docs;
-
-        final list = docs.map(_recipeFromDoc).toList();
-
+        final list = s.docs.map(_recipeFromDoc).toList();
         list.sort((a, b) => terbaruDulu
             ? b.dibuat.compareTo(a.dibuat)
             : a.dibuat.compareTo(b.dibuat));
-
         return list;
       });
 
@@ -254,9 +252,9 @@ class FirestoreService implements DataService {
 
   @override
   Stream<List<Recipe>> approvedRecipesStream() => _recipeStream(
-        _recipes.where('status', isEqualTo: RecipeStatus.approved),
-        kecualikanAdmin: true,
-      );
+      _recipes.where('status', isEqualTo: RecipeStatus.approved))
+      // Resep yang diterbitkan admin bukan resep komunitas.
+      .map((l) => l.where((r) => r.namaPembuat != 'Admin').toList());
 
   @override
   Stream<List<Recipe>> myRecipesStream() =>
@@ -279,14 +277,25 @@ class FirestoreService implements DataService {
   @override
   Future<void> deleteRecipe(String id) => _recipes.doc(id).delete();
 
+  @override
+  Future<void> updateRecipe(Recipe r, {required bool ulangTinjau}) =>
+      _recipes.doc(r.id).update({
+        'judul': r.judul,
+        'deskripsi': r.deskripsi,
+        'bahan': r.bahan,
+        'langkah': r.langkah,
+        'kalori': r.kalori,
+        'kategoriBMI': r.kategoriBMI,
+        'sumberUrl': r.sumberUrl,
+        'foto': r.foto,
+        'diubah': Timestamp.now(),
+        if (ulangTinjau) 'status': RecipeStatus.pending,
+        if (ulangTinjau) 'alasanTolak': '',
+      });
+
   // ---------- KHUSUS ADMIN ----------
   @override
   Stream<List<Recipe>> allRecipesStream() => _recipeStream(_recipes);
-
-  @override
-  Stream<List<Recipe>> adminRecipesStream() => _recipeStream(
-    _recipes.where('jenisPembuat', isEqualTo: 'admin'),
-  );
 
   @override
   Future<void> adminAddRecipe(Recipe r) => _recipes.add({
@@ -300,10 +309,39 @@ class FirestoreService implements DataService {
     'foto': r.foto,
     'uid': _uid,
     'namaPembuat': r.namaPembuat,
-    'jenisPembuat': 'admin',
     'status': RecipeStatus.approved,
     'alasanTolak': '',
     'dibuat': Timestamp.now(),
     'ditinjau': Timestamp.now(),
   });
+
+  // ---------- REKOMENDASI MAKANAN (ADMIN) ----------
+  CollectionReference<Map<String, dynamic>> get _recs =>
+      _db.collection('food_recommendations');
+
+  // Diurutkan di sisi aplikasi supaya tidak butuh composite index Firestore.
+  @override
+  Stream<List<FoodRecommendation>> recommendationsStream() =>
+      _recs.snapshots().map((s) {
+        final list = s.docs.map(_recFromDoc).toList();
+        list.sort((a, b) => b.dibuat.compareTo(a.dibuat));
+        return list;
+      });
+
+  @override
+  Future<void> addRecommendation(FoodRecommendation r) => _recs.add({
+    ..._recToMap(r),
+    'uid': _uid,
+    'dibuat': Timestamp.now(),
+  });
+
+  @override
+  Future<void> updateRecommendation(FoodRecommendation r) =>
+      _recs.doc(r.id).update({
+        ..._recToMap(r),
+        'diubah': Timestamp.now(),
+      });
+
+  @override
+  Future<void> deleteRecommendation(String id) => _recs.doc(id).delete();
 }

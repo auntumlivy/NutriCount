@@ -169,22 +169,35 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
   final _cari = TextEditingController();
   late final Stream<List<FoodItem>> _customS = _fs.customFoodsStream();
   late final Stream<List<Recipe>> _resepS = _fs.approvedRecipesStream();
-  final _katalog = BmiUtils.katalog;
+  late final Stream<List<FoodRecommendation>> _recS =
+      _fs.recommendationsStream();
   String _q = '';
   _Filter _filter = _Filter.semua;
 
-  List<_Pilihan> _susun(List<FoodItem> custom, List<Recipe> resep) {
+  _Pilihan _dariRekom(FoodRecommendation r) =>
+      _Pilihan(nama: r.nama, emoji: '🍽️', kalori: r.kalori, foto: r.foto);
+
+  List<_Pilihan> _susun(List<FoodItem> custom, List<Recipe> resep,
+      List<FoodRecommendation> rekomSemua) {
     final q = _q.toLowerCase();
 
     final milikku = custom
         .map((f) => _Pilihan(
         nama: f.nama, emoji: f.emoji, kalori: f.kalori, idCustom: f.id))
         .toList();
-    final katalog = _katalog
-        .map((f) => _Pilihan(nama: f.nama, emoji: f.emoji, kalori: f.kalori))
+    // Katalog = semua makanan dari admin (Firebase), A-Z tanpa nama ganda.
+    final unik = <String, FoodRecommendation>{};
+    for (final r in rekomSemua) {
+      unik.putIfAbsent(r.nama, () => r);
+    }
+    final katalog = (unik.values.toList()
+      ..sort((a, b) => a.nama.compareTo(b.nama)))
+        .map(_dariRekom)
         .toList();
-    final rekom = BmiUtils.makananUntuk(widget.bmiKategori ?? 'Normal')
-        .map((f) => _Pilihan(nama: f.nama, emoji: f.emoji, kalori: f.kalori))
+    final kategoriku = widget.bmiKategori ?? 'Normal';
+    final rekom = rekomSemua
+        .where((r) => r.kategori.contains(kategoriku))
+        .map(_dariRekom)
         .toList();
     final komunitas = resep
         .map((r) => _Pilihan(
@@ -314,8 +327,11 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
               return StreamBuilder<List<Recipe>>(
                 stream: _resepS,
                 builder: (context, resepSnap) {
-                  final daftar =
-                  _susun(customSnap.data ?? [], resepSnap.data ?? []);
+                  return StreamBuilder<List<FoodRecommendation>>(
+                    stream: _recS,
+                    builder: (context, recSnap) {
+                  final daftar = _susun(customSnap.data ?? [],
+                      resepSnap.data ?? [], recSnap.data ?? []);
 
                   return Column(
                     children: [
@@ -381,6 +397,8 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
                         ),
                       ),
                     ],
+                  );
+                    },
                   );
                 },
               );

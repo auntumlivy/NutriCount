@@ -28,7 +28,7 @@ class LocalService implements DataService {
   final _logs = _Store<FoodLog>();
   final _custom = _Store<FoodItem>();
   final _recipes = _Store<Recipe>();
-  final _foodRecommendations = _Store<FoodRecommendation>();
+  final _recs = _Store<FoodRecommendation>();
 
   Map<String, dynamic> _user = {
     'nama': '',
@@ -219,12 +219,10 @@ class LocalService implements DataService {
 
   @override
   Stream<List<Recipe>> approvedRecipesStream() => _recipes.watch().map(
-    (l) => l
-        .where((r) =>
-            r.status == RecipeStatus.approved &&
-            r.namaPembuat != 'Admin')
-        .toList(),
-  );
+      (l) => l
+          .where((r) =>
+              r.status == RecipeStatus.approved && r.namaPembuat != 'Admin')
+          .toList());
 
   @override
   Stream<List<Recipe>> myRecipesStream() => _recipes.watch();
@@ -250,6 +248,17 @@ class LocalService implements DataService {
   Future<void> deleteRecipe(String id) async =>
       _recipes.set(_recipes.items.where((r) => r.id != id).toList());
 
+  @override
+  Future<void> updateRecipe(Recipe r, {required bool ulangTinjau}) async {
+    _recipes.set(_recipes.items
+        .map((e) => e.id != r.id
+            ? e
+            : (ulangTinjau
+                ? r.copyWith(status: RecipeStatus.pending, alasanTolak: '')
+                : r))
+        .toList());
+  }
+
   // ---------- KHUSUS ADMIN ----------
   @override
   Stream<List<Recipe>> allRecipesStream() => _recipes.watch();
@@ -257,77 +266,26 @@ class LocalService implements DataService {
   @override
   Future<void> adminAddRecipe(Recipe r) async {
     _recipes.set([
-      r.copyWith(
-        id: _id(),
-        uid: 'lokal',
-        namaPembuat: 'Admin',
-        status: RecipeStatus.approved,
-      ),
+      r.copyWith(id: _id(), uid: 'lokal', status: RecipeStatus.approved),
       ..._recipes.items,
     ]);
   }
+
+  // ---------- REKOMENDASI MAKANAN (ADMIN) ----------
   @override
-  Stream<List<Recipe>> adminRecipesStream() => _recipes.watch().map(
-    (l) => l
-        .where((r) =>
-            r.status == RecipeStatus.approved &&
-            r.namaPembuat == 'Admin')
-        .toList(),
-  );
-    // ---------- REKOMENDASI MAKANAN BMI ----------
+  Stream<List<FoodRecommendation>> recommendationsStream() => _recs.watch();
 
   @override
-  Future<void> addFoodRecommendation(FoodRecommendation r) async {
-    _foodRecommendations.set([
-      FoodRecommendation(
-        id: _id(),
-        nama: r.nama,
-        kalori: r.kalori,
-        kategori: r.kategori,
-        foto: r.foto,
-        emoji: r.emoji,
-      ),
-      ..._foodRecommendations.items,
-    ]);
+  Future<void> addRecommendation(FoodRecommendation r) async {
+    _recs.set([r.copyWith(id: _id()), ..._recs.items]);
   }
 
   @override
-  Stream<List<FoodRecommendation>> foodRecommendationsStream(
-    String kategori,
-  ) =>
-      _foodRecommendations.watch().map(
-            (l) => l.where((r) => r.kategori == kategori).toList(),
-          );
-
-  @override
-  Stream<List<FoodRecommendation>> allFoodRecommendationsStream() =>
-      _foodRecommendations.watch();
-
-  @override
-  Future<void> updateFoodRecommendation(
-    String id,
-    FoodRecommendation r,
-  ) async {
-    _foodRecommendations.set(
-      _foodRecommendations.items.map((item) {
-        if (item.id != id) return item;
-
-        return FoodRecommendation(
-          id: id,
-          nama: r.nama,
-          kalori: r.kalori,
-          kategori: r.kategori,
-          foto: r.foto,
-          emoji: r.emoji,
-        );
-      }).toList(),
-    );
+  Future<void> updateRecommendation(FoodRecommendation r) async {
+    _recs.set(_recs.items.map((e) => e.id == r.id ? r : e).toList());
   }
 
   @override
-  Future<void> deleteFoodRecommendation(String id) async {
-    _foodRecommendations.set(
-      _foodRecommendations.items.where((r) => r.id != id).toList(),
-    );
-  }
+  Future<void> deleteRecommendation(String id) async =>
+      _recs.set(_recs.items.where((e) => e.id != id).toList());
 }

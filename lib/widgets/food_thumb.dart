@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import '../data/resep_bawaan.dart';
 import '../services/cloudinary_service.dart';
 import '../theme.dart';
-import '../utils/bmi_utils.dart';
 import 'recipe_widgets.dart';
 
 /// Kotak gambar makanan (dipakai di daftar pilih makanan dan di Beranda).
-/// Urutan: [foto] (resep komunitas) -> foto rekomendasi (kFotoMakanan) -> emoji.
+/// Memakai [foto] (URL) bila ada, kalau tidak atau gagal dimuat tampil ikon makanan.
 class FoodThumb extends StatelessWidget {
   final String nama;
   final String? foto;
@@ -21,22 +19,16 @@ class FoodThumb extends StatelessWidget {
     this.radius = 14,
   });
 
-  static final Map<String, String> _emoji = {
-    for (final f in BmiUtils.katalog) f.nama: f.emoji,
-  };
-
   @override
   Widget build(BuildContext context) {
-    final url =
-    (foto != null && foto!.isNotEmpty) ? foto! : (kFotoMakanan[nama] ?? '');
+    final url = foto ?? '';
 
     final cadangan = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       color: AppColors.sageLight.withOpacity(0.55),
-      child: Text(_emoji[nama] ?? '🍽️',
-          style: TextStyle(fontSize: size * 0.45)),
+      child: Text('🍽️', style: TextStyle(fontSize: size * 0.45)),
     );
 
     Widget isi;

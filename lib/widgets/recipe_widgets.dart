@@ -14,7 +14,7 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String label = 'Menunggu';
+    String label = 'Belum disetujui';
     Color warna = AppColors.overweight;
     if (status == RecipeStatus.approved) {
       label = 'Disetujui';

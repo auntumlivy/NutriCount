@@ -60,23 +60,45 @@ class FoodItem {
   const FoodItem(this.nama, this.emoji, this.kalori, {this.id});
 }
 
-/// Rekomendasi makanan yang dikelola admin.
+/// Rekomendasi makanan yang diinput admin untuk kategori BMI tertentu.
+/// Tampil di halaman Rekomendasi Makanan sesuai kategori BMI pengguna.
 class FoodRecommendation {
   final String id;
   final String nama;
-  final int kalori;
-  final String kategori;
-  final String foto;
-  final String emoji;
+  final int kalori; // per porsi
+  final String porsi; // contoh: "1 mangkuk"
+  final String deskripsi;
+  final List<String> bahan;
+  final List<String> langkah;
+  final String foto; // URL foto di Cloudinary (opsional)
+  final List<String> kategori; // Underweight / Normal / Overweight / Obesitas
+  final DateTime dibuat;
 
   const FoodRecommendation({
     this.id = '',
     required this.nama,
     required this.kalori,
-    required this.kategori,
+    this.porsi = '1 porsi',
+    this.deskripsi = '',
+    this.bahan = const [],
+    this.langkah = const [],
     this.foto = '',
-    this.emoji = '🍽️',
+    required this.kategori,
+    required this.dibuat,
   });
+
+  FoodRecommendation copyWith({String? id}) => FoodRecommendation(
+        id: id ?? this.id,
+        nama: nama,
+        kalori: kalori,
+        porsi: porsi,
+        deskripsi: deskripsi,
+        bahan: bahan,
+        langkah: langkah,
+        foto: foto,
+        kategori: kategori,
+        dibuat: dibuat,
+      );
 }
 
 /// Status resep kiriman user.
@@ -120,11 +142,9 @@ class Recipe {
     required this.dibuat,
   });
 
-  
   Recipe copyWith({
     String? id,
     String? uid,
-    String? namaPembuat,
     String? status,
     String? alasanTolak,
     String? kategoriBMI,
@@ -140,7 +160,7 @@ class Recipe {
         sumberUrl: sumberUrl,
         foto: foto,
         uid: uid ?? this.uid,
-        namaPembuat: namaPembuat ?? this.namaPembuat,
+        namaPembuat: namaPembuat,
         status: status ?? this.status,
         alasanTolak: alasanTolak ?? this.alasanTolak,
         dibuat: dibuat,

@@ -8,12 +8,16 @@ import '../services/cloudinary_service.dart';
 import '../services/data_service.dart';
 import '../theme.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/recipe_widgets.dart';
 
 /// Form user untuk mengirim resep. Setelah dikirim, status = menunggu admin.
+/// Kalau [awal] diisi, form dipakai untuk mengedit resep itu. Edit oleh
+/// pembuat mengembalikan status ke menunggu (perlu disetujui admin lagi).
 class RecipeFormScreen extends StatefulWidget {
-  /// true = admin menerbitkan resep langsung (tanpa menunggu persetujuan).
+  /// true = admin (edit resep tanpa mengubah statusnya).
   final bool adminMode;
-  const RecipeFormScreen({super.key, this.adminMode = false});
+  final Recipe? awal;
+  const RecipeFormScreen({super.key, this.adminMode = false, this.awal});
 
   @override
   State<RecipeFormScreen> createState() => _RecipeFormScreenState();
@@ -31,6 +35,24 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
   String _kategoriBMI = 'Semua Kategori';
   XFile? _fotoFile; // file asli untuk diunggah ke Cloudinary
   Uint8List? _foto; // hanya untuk pratinjau
+  String _fotoLama = ''; // URL foto yang sudah tersimpan (mode edit)
+
+  bool get _ubah => widget.awal != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final a = widget.awal;
+    if (a == null) return;
+    _judul.text = a.judul;
+    _deskripsi.text = a.deskripsi;
+    _bahan.text = a.bahan.join('\n');
+    _langkah.text = a.langkah.join('\n');
+    _kalori.text = '${a.kalori}';
+    _sumber.text = a.sumberUrl;
+    _kategoriBMI = a.kategoriBMI;
+    _fotoLama = a.foto;
+  }
 
   List<String> _baris(String teks) => teks
       .split('\n')
@@ -87,7 +109,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                 _ambilFoto(ImageSource.gallery);
               },
             ),
-            if (_foto != null)
+            if (_foto != null || _fotoLama.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
                 title: const Text('Hapus foto'),
@@ -96,6 +118,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                   setState(() {
                     _fotoFile = null;
                     _foto = null;
+                    _fotoLama = '';
                   });
                 },
               ),
@@ -127,7 +150,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                 height: 190,
                 width: double.infinity,
                 color: AppColors.fieldGrey,
-                child: _foto == null
+                child: (_foto == null && _fotoLama.isEmpty)
                     ? const Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -141,8 +164,15 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                     : Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.memory(_foto!,
-                        fit: BoxFit.cover, gaplessPlayback: true),
+                    if (_foto != null)
+                      Image.memory(_foto!,
+                          fit: BoxFit.cover, gaplessPlayback: true)
+                    else
+                      RecipePhoto(
+                          data: _fotoLama,
+                          width: double.infinity,
+                          height: 190,
+                          radius: 0),
                     Positioned(
                       right: 10,
                       bottom: 10,
@@ -181,7 +211,7 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
     setState(() => _loading = true);
     try {
       // 1) Unggah foto dulu (kalau ada), ambil URL-nya.
-      var fotoUrl = '';
+      var fotoUrl = _fotoLama;
       if (_fotoFile != null) {
         try {
           fotoUrl = await CloudinaryService.uploadImage(_fotoFile!,
@@ -196,6 +226,10 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
       final u = await DataService.instance.getUser();
       final nama = ((u?['nama'] ?? '') as String).trim();
       final resep = Recipe(
+        id: widget.awal?.id ?? '',
+        uid: widget.awal?.uid ?? '',
+        status: widget.awal?.status ?? RecipeStatus.pending,
+        alasanTolak: widget.awal?.alasanTolak ?? '',
         judul: _judul.text.trim(),
         deskripsi: _deskripsi.text.trim(),
         bahan: _baris(_bahan.text),
@@ -204,25 +238,38 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
         kategoriBMI: _kategoriBMI,
         sumberUrl: _sumber.text.trim(),
         foto: fotoUrl,
-        namaPembuat: widget.adminMode
-            ? 'Admin'
-            : (nama.isEmpty ? 'Anonim' : nama),
-        dibuat: DateTime.now(),
+        namaPembuat: _ubah
+            ? widget.awal!.namaPembuat
+            : (widget.adminMode
+                ? 'Admin'
+                : (nama.isEmpty ? 'Anonim' : nama)),
+        dibuat: widget.awal?.dibuat ?? DateTime.now(),
       );
-      final aksi = widget.adminMode
-          ? DataService.instance.adminAddRecipe(resep)
-          : DataService.instance.submitRecipe(resep);
+      final Future<void> aksi;
+      if (_ubah) {
+        // Edit oleh pembuat -> kembali ke Menunggu; edit oleh admin -> status tetap.
+        aksi = DataService.instance
+            .updateRecipe(resep, ulangTinjau: !widget.adminMode);
+      } else if (widget.adminMode) {
+        aksi = DataService.instance.adminAddRecipe(resep);
+      } else {
+        aksi = DataService.instance.submitRecipe(resep);
+      }
       await aksi.timeout(const Duration(seconds: 30));
       messenger.showSnackBar(SnackBar(
-          content: Text(widget.adminMode
-              ? 'Resep diterbitkan.'
-              : 'Resep terkirim. Menunggu persetujuan admin.')));
-      nav.pop();
+          content: Text(_ubah
+              ? (widget.adminMode
+                  ? 'Perubahan resep disimpan.'
+                  : 'Perubahan disimpan. Resep menunggu persetujuan admin.')
+              : (widget.adminMode
+                  ? 'Resep diterbitkan.'
+                  : 'Resep terkirim. Menunggu persetujuan admin.'))));
+      nav.pop(true);
     } on TimeoutException {
       // Hanya untuk simpan ke Firestore (foto sudah terunggah).
       messenger.showSnackBar(const SnackBar(
-          content: Text('Koneksi lambat. Resep akan terkirim saat online.')));
-      nav.pop();
+          content: Text('Koneksi lambat. Resep akan tersimpan saat online.')));
+      nav.pop(true);
     } catch (e) {
       if (mounted) setState(() => _loading = false);
       messenger.showSnackBar(SnackBar(
@@ -283,7 +330,10 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         iconTheme: const IconThemeData(color: AppColors.textDark),
-        title: Text(widget.adminMode ? 'Tambah Resep (Admin)' : 'Kirim Resep',
+        title: Text(
+            _ubah
+                ? 'Edit Resep'
+                : (widget.adminMode ? 'Tambah Resep (Admin)' : 'Kirim Resep'),
             style: serif(size: AppText.section)),
       ),
       body: SafeArea(
@@ -295,9 +345,13 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    widget.adminMode
-                        ? 'Resep dari admin langsung tampil ke semua pengguna.'
-                        : 'Resep akan dicek admin dulu sebelum tampil ke pengguna lain.',
+                    _ubah
+                        ? (widget.adminMode
+                            ? 'Perubahan langsung tersimpan tanpa mengubah status resep.'
+                            : 'Setelah disimpan, resep masuk ke daftar Menunggu dan dicek admin lagi sebelum tampil di Resep Komunitas.')
+                        : (widget.adminMode
+                            ? 'Resep dari admin langsung tampil ke semua pengguna.'
+                            : 'Resep akan dicek admin dulu sebelum tampil ke pengguna lain.'),
                     style: const TextStyle(color: AppColors.textHint)),
                 const SizedBox(height: 20),
                 _kolomFoto(),
@@ -353,7 +407,11 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                     }),
                 const SizedBox(height: 6),
                 PrimaryButton(
-                    label: widget.adminMode ? 'Terbitkan Resep' : 'Kirim untuk Ditinjau',
+                    label: _ubah
+                        ? 'Simpan Perubahan'
+                        : (widget.adminMode
+                            ? 'Terbitkan Resep'
+                            : 'Kirim untuk Ditinjau'),
                     onPressed: _kirim,
                     loading: _loading),
               ],

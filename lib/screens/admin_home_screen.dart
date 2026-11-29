@@ -5,7 +5,7 @@ import '../theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/recipe_widgets.dart';
 import 'recipe_detail_screen.dart';
-import 'recipe_form_screen.dart';
+import 'admin_food_form_screen.dart';
 
 /// Beranda admin: ringkasan resep + antrean yang perlu ditinjau.
 class AdminHomeScreen extends StatefulWidget {
@@ -152,12 +152,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   RecipeCard(resep: r, onTap: () => _buka(r)),
               const SizedBox(height: 12),
               PrimaryButton(
-                label: 'Tambah Resep Baru',
+                label: 'Tambah Rekomendasi Makanan',
                 onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) =>
-                            const RecipeFormScreen(adminMode: true))),
+                        builder: (_) => const AdminFoodFormScreen())),
               ),
             ],
           );

@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../utils/bmi_utils.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/bmi_indicator.dart';
+import '../widgets/recommendation_widgets.dart';
 import 'food_recommendation_screen.dart';
 
 class BmiCalculatorScreen extends StatefulWidget {
@@ -18,6 +19,8 @@ class BmiCalculatorScreen extends StatefulWidget {
 
 class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
   final _fs = DataService.instance;
+  late final Stream<List<FoodRecommendation>> _recS =
+      _fs.recommendationsStream();
   final _usia = TextEditingController();
   final _tinggi = TextEditingController();
   final _berat = TextEditingController();
@@ -163,8 +166,6 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final foods = _kategori == null ? null : BmiUtils.makananUntuk(_kategori!);
-
     return HeaderPage(
       title: 'BMI',
       subtitle: 'Hitung indeks massa tubuhmu',
@@ -331,24 +332,38 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            if (foods == null)
+            if (_kategori == null)
               const Text('Tekan "Hitung" untuk melihat rekomendasi makanan.',
                   style: TextStyle(color: AppColors.textHint))
             else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final f in foods.take(3))
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: SizedBox(
-                          height: 160, // tinggi pasti supaya Expanded di dalam kartu bisa dihitung
-                          child: FoodCard(nama: f.nama, emoji: f.emoji, size: 92),
+              StreamBuilder<List<FoodRecommendation>>(
+                stream: _recS,
+                builder: (context, snap) {
+                  final foods = (snap.data ?? const <FoodRecommendation>[])
+                      .where((r) => r.kategori.contains(_kategori))
+                      .take(3)
+                      .toList();
+                  if (foods.isEmpty) {
+                    return const Text(
+                        'Belum ada rekomendasi makanan untuk kategori ini.',
+                        style: TextStyle(color: AppColors.textHint));
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final f in foods)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: SizedBox(
+                              height: 160, // tinggi pasti supaya Expanded di dalam kartu bisa dihitung
+                              child: RecommendationCard(data: f),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
+                    ],
+                  );
+                },
               ),
           ],
         ),

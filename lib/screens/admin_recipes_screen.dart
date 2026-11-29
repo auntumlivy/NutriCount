@@ -5,7 +5,8 @@ import '../theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/recipe_widgets.dart';
 import 'recipe_detail_screen.dart';
-import 'recipe_form_screen.dart';
+import 'admin_food_form_screen.dart';
+import 'admin_food_screen.dart';
 
 /// Kelola resep: tab Menunggu / Disetujui / Ditolak.
 class AdminRecipesScreen extends StatefulWidget {
@@ -40,7 +41,7 @@ class _AdminRecipesScreenState extends State<AdminRecipesScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: StreamBuilder<List<Recipe>>(
         stream: _semua,
         builder: (context, snap) {
@@ -66,12 +67,15 @@ class _AdminRecipesScreenState extends State<AdminRecipesScreen> {
               title: Text('Kelola Resep',
                   style: serif(size: AppText.section)),
               bottom: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
                 labelColor: AppColors.textDark,
                 indicatorColor: AppColors.sageDark,
                 tabs: [
                   Tab(text: 'Menunggu (${n(RecipeStatus.pending)})'),
                   Tab(text: 'Disetujui (${n(RecipeStatus.approved)})'),
                   Tab(text: 'Ditolak (${n(RecipeStatus.rejected)})'),
+                  const Tab(text: 'Rekomendasi'),
                 ],
               ),
             ),
@@ -79,12 +83,11 @@ class _AdminRecipesScreenState extends State<AdminRecipesScreen> {
               backgroundColor: AppColors.sage,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
-              label: const Text('Tambah'),
+              label: const Text('Tambah Rekomendasi'),
               onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) =>
-                          const RecipeFormScreen(adminMode: true))),
+                      builder: (_) => const AdminFoodFormScreen())),
             ),
             body: TabBarView(
               children: [
@@ -94,6 +97,7 @@ class _AdminRecipesScreenState extends State<AdminRecipesScreen> {
                     'Belum ada resep yang disetujui.')),
                 isi(() => _daftar(
                     list, RecipeStatus.rejected, 'Tidak ada resep yang ditolak.')),
+                const AdminFoodList(),
               ],
             ),
           );

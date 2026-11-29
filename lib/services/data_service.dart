@@ -51,30 +51,31 @@ abstract class DataService {
 
   Future<void> deleteRecipe(String id);
 
+  /// Simpan hasil edit resep (berdasarkan r.id).
+  /// [ulangTinjau] true (edit oleh pembuat) = status kembali "pending" dan
+  /// alasan tolak dikosongkan, jadi resep yang sudah disetujui keluar dari
+  /// Resep Komunitas sampai admin menyetujui lagi.
+  /// false (edit oleh admin) = status tidak berubah.
+  Future<void> updateRecipe(Recipe r, {required bool ulangTinjau});
+
   // ---------- KHUSUS ADMIN ----------
   /// Semua resep, semua status (untuk dashboard dan kelola resep admin).
   Stream<List<Recipe>> allRecipesStream();
+
   /// Admin menerbitkan resep langsung (status langsung "approved").
   Future<void> adminAddRecipe(Recipe r);
-  /// Resep yang diterbitkan admin untuk ditampilkan di Food Recommendations.
-  Stream<List<Recipe>> adminRecipesStream();
-    // ---------- REKOMENDASI MAKANAN BMI ----------
 
-  /// Admin menambahkan rekomendasi makanan.
-  Future<void> addFoodRecommendation(FoodRecommendation r);
+  // ---------- REKOMENDASI MAKANAN (ADMIN) ----------
+  /// Semua rekomendasi makanan buatan admin. Halaman Rekomendasi Makanan
+  /// menyaringnya sesuai kategori BMI pengguna; halaman admin menampilkan semua.
+  Stream<List<FoodRecommendation>> recommendationsStream();
 
-  /// Mengambil rekomendasi makanan berdasarkan kategori BMI.
-  Stream<List<FoodRecommendation>> foodRecommendationsStream(String kategori);
+  /// Admin: tambah rekomendasi makanan untuk satu atau lebih kategori BMI.
+  Future<void> addRecommendation(FoodRecommendation r);
 
-  /// Mengambil semua rekomendasi makanan untuk halaman kelola admin.
-  Stream<List<FoodRecommendation>> allFoodRecommendationsStream();
+  /// Admin: ubah rekomendasi yang sudah ada (berdasarkan r.id).
+  Future<void> updateRecommendation(FoodRecommendation r);
 
-  /// Admin mengubah rekomendasi makanan.
-  Future<void> updateFoodRecommendation(
-    String id,
-    FoodRecommendation r,
-  );
-
-  /// Admin menghapus rekomendasi makanan.
-  Future<void> deleteFoodRecommendation(String id);
+  /// Admin: hapus rekomendasi.
+  Future<void> deleteRecommendation(String id);
 }

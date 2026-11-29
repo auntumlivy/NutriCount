@@ -4,6 +4,7 @@ import '../services/data_service.dart';
 import '../theme.dart';
 import '../utils/bmi_utils.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/recommendation_widgets.dart';
 import 'community_recipes_screen.dart';
 
 /// Dipakai sebagai tab "Makanan" (tanpa parameter) dan sebagai halaman
@@ -28,6 +29,8 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
 
   final _fs = DataService.instance;
   late final Stream<List<BmiRecord>> _bmiS = _fs.bmiStream();
+  late final Stream<List<FoodRecommendation>> _recS =
+      _fs.recommendationsStream();
   String? _pilih;
 
   @override
@@ -189,22 +192,60 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 22,
-                      crossAxisSpacing: 16,
-                      childAspectRatio: 0.66,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                          (_, i) => FoodCard(
-                        nama: foods[i].nama,
-                        emoji: foods[i].emoji,
-                        kalori: foods[i].kalori,
-                        size: 136,
-                      ),
-                    );
-                  },
+                  sliver: StreamBuilder<List<FoodRecommendation>>(
+                    stream: _recS,
+                    builder: (context, recSnap) {
+                      if (recSnap.hasError) {
+                        return const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 40),
+                            child: Text('Gagal memuat rekomendasi makanan.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: AppColors.textHint)),
+                          ),
+                        );
+                      }
+                      if (!recSnap.hasData) {
+                        return const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 40),
+                            child:
+                            Center(child: CircularProgressIndicator()),
+                          ),
+                        );
+                      }
+                      // Semua rekomendasi berasal dari Firebase (diinput admin).
+                      final dariAdmin = recSnap.data!
+                          .where((r) => r.kategori.contains(aktif))
+                          .toList();
+                      if (dariAdmin.isEmpty) {
+                        return SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 40),
+                            child: Text(
+                                'Belum ada rekomendasi makanan untuk kategori $aktif.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                    color: AppColors.textHint)),
+                          ),
+                        );
+                      }
+
+                      return SliverGrid(
+                        gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 22,
+                          crossAxisSpacing: 16,
+                          childAspectRatio: 0.66,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                              (_, i) => RecommendationCard(data: dariAdmin[i]),
+                          childCount: dariAdmin.length,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ],
             );
