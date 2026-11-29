@@ -97,9 +97,13 @@ class _HomeScreenState extends State<HomeScreen> {
               final latest = records.isEmpty ? null : records.first;
 
               return StreamBuilder<List<FoodLog>>(
+                key: ValueKey(_offset),
                 stream: _logStream,
                 builder: (context, logSnap) {
-                  final logs = logSnap.data ?? [];
+                  final hariDipilih = BmiUtils.dayKey(_tanggal);
+                  final logs = (logSnap.data ?? <FoodLog>[])
+                      .where((l) => l.hari == hariDipilih)
+                      .toList();
                   final konsumsi = logs.fold<int>(0, (a, b) => a + b.total);
                   final target = latest?.kalori.round();
 
