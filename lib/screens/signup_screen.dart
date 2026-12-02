@@ -18,7 +18,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _dob = TextEditingController();
   final _form = GlobalKey<FormState>();
   bool _loading = false;
+  bool _loadingGoogle = false;
   bool _sembunyi = true;
+
+  bool get _sedangProses => _loading || _loadingGoogle;
 
   Future<void> _pilihTanggal() async {
     final d = await showDatePicker(
@@ -31,7 +34,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _signUp() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate() || _sedangProses) return;
     setState(() => _loading = true);
     try {
       await AuthService().signUp(
@@ -52,6 +55,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
+  Future<void> _signUpGoogle() async {
+    if (_sedangProses) return;
+    setState(() => _loadingGoogle = true);
+    try {
+      await AuthService().loginDenganGoogle();
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(AuthService.pesanError(e))));
+      }
+    } finally {
+      if (mounted) setState(() => _loadingGoogle = false);
+    }
+  }
+
   @override
   void dispose() {
     _nama.dispose();
@@ -60,7 +79,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _dob.dispose();
     super.dispose();
   }
-
 
   Widget _kolomPassword() {
     return Column(
@@ -81,7 +99,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
               : null,
           decoration: InputDecoration(
             hintText: 'Minimal 6 karakter',
-
             prefixIcon: const SizedBox(width: 48),
             suffixIcon: IconButton(
               tooltip: _sembunyi ? 'Tampilkan password' : 'Sembunyikan password',
@@ -96,6 +113,65 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _tombolGoogle() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: OutlinedButton(
+        onPressed: _sedangProses ? null : _signUpGoogle,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.textDark,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          side: const BorderSide(color: AppColors.sage, width: 1.5),
+          shape: const StadiumBorder(),
+        ),
+        child: _loadingGoogle
+            ? const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+              strokeWidth: 2.5, color: AppColors.sageDark),
+        )
+            : Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.sageLight.withValues(alpha: 0.45),
+                shape: BoxShape.circle,
+              ),
+              child: const Text(
+                'G',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  color: AppColors.sageDark,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'Daftar dengan Google',
+                overflow: TextOverflow.ellipsis,
+                style: serif(
+                  size: AppText.body,
+                  weight: FontWeight.w600,
+                  color: AppColors.textDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -153,7 +229,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 const SizedBox(height: 34),
                 PrimaryButton(
-                    label: 'Sign up', onPressed: _signUp, loading: _loading),
+                    label: 'Sign up',
+                    onPressed: _sedangProses ? () {} : _signUp,
+                    loading: _loading),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                        child: Divider(
+                            color: AppColors.sageLight.withValues(alpha: 0.8))),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('atau',
+                          style: TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: AppText.small)),
+                    ),
+                    Expanded(
+                        child: Divider(
+                            color: AppColors.sageLight.withValues(alpha: 0.8))),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _tombolGoogle(),
               ],
             ),
           ),
@@ -161,4 +259,4 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ),
     );
   }
-}
+}ssss
