@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../services/data_service.dart';
 import '../theme.dart';
 import '../widgets/app_widgets.dart';
@@ -66,19 +66,7 @@ class _AdminAccountScreenState extends State<AdminAccountScreen> {
                           letterSpacing: 1.5)),
                 ),
               ),
-              const SizedBox(height: 28),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                    color: AppColors.fieldGrey,
-                    borderRadius: BorderRadius.circular(14)),
-                child: const Text(
-                    'Role admin diatur di Firebase Console (koleksi users, field role). '
-                    'Hanya akun dengan role "admin" yang bisa membuka halaman ini.',
-                    style: TextStyle(
-                        color: AppColors.textHint, fontSize: AppText.small)),
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 36),
               SizedBox(
                 height: 56,
                 child: OutlinedButton(
