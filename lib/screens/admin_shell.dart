@@ -4,7 +4,7 @@ import 'admin_home_screen.dart';
 import 'admin_recipes_screen.dart';
 import '../theme.dart';
 
-/// Kerangka halaman admin (beranda, kelola resep, akun).
+/// halaman admin (beranda, kelola resep, akun).
 /// Terpisah dari MainShell milik pengguna.
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
