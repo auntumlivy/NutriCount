@@ -7,8 +7,8 @@ import '../widgets/app_widgets.dart';
 import '../widgets/recipe_widgets.dart';
 import 'admin_food_form_screen.dart';
 
-/// Daftar rekomendasi makanan buatan admin per kategori BMI
-/// (Underweight, Normal, Overweight, Obesitas). Dipakai sebagai tab
+/// Daftar rekomendasi makanan per kategori BMI
+/// Underweight, Normal, Overweight, Obesitas Dipakai sebagai tab
 /// "Rekomendasi" di halaman Kelola Resep admin. Rekomendasi ini tampil di
 /// halaman Rekomendasi Makanan pengguna, bukan di Resep Komunitas.
 class AdminFoodList extends StatefulWidget {
