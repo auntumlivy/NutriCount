@@ -2,14 +2,12 @@ import '../models/models.dart';
 import 'local_service.dart';
 
 /// Antarmuka penyimpanan data. Layar hanya memakai [DataService.instance].
-///  - Mode lokal (default, tanpa Firebase): [LocalService]
-///  - Mode Firebase: lihat lib/main_firebase.dart
 abstract class DataService {
   static DataService instance = LocalService();
 
   bool get adaAkun;
 
-  /// Tombol Keluar/Logout tersedia (Firebase: sign out, demo lokal: kembali ke pilihan peran).
+  /// Tombol Keluar/Logout tersedia
   bool get bisaKeluar;
   Future<void> keluar();
 
@@ -73,7 +71,7 @@ abstract class DataService {
   /// Admin: tambah rekomendasi makanan untuk satu atau lebih kategori BMI.
   Future<void> addRecommendation(FoodRecommendation r);
 
-  /// Admin: ubah rekomendasi yang sudah ada (berdasarkan r.id).
+  /// Admin: ubah rekomendasi yang sudah ada 
   Future<void> updateRecommendation(FoodRecommendation r);
 
   /// Admin: hapus rekomendasi.
