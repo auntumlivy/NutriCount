@@ -7,8 +7,7 @@ import '../widgets/app_widgets.dart';
 import '../widgets/recipe_widgets.dart';
 import 'recipe_form_screen.dart';
 
-/// Detail resep. Kalau [adminMode] = true dan status masih menunggu,
-/// muncul tombol Setujui / Tolak di bawah.
+/// Detail resep. Kalau admin = ada tombol setujui atau tolak,
 class RecipeDetailScreen extends StatefulWidget {
   final Recipe resep;
   final bool adminMode;
@@ -54,7 +53,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     'Resep sudah ada',
   ];
 
-  /// Admin wajib menulis alasan; alasan ditampilkan ke pembuat resep.
+  /// Admin wajib menulis alasan, alasan ditampilkan ke pembuat resep.
   Future<void> _tolak() async {
     final c = TextEditingController();
     final alasan = await showDialog<String>(
