@@ -7,7 +7,7 @@ import '../widgets/recipe_widgets.dart';
 import 'recipe_detail_screen.dart';
 import 'admin_food_form_screen.dart';
 
-/// Beranda admin: ringkasan resep + antrean yang perlu ditinjau.
+/// Beranda admin: ringkasan resep dan antrean yang perlu ditinjau.
 class AdminHomeScreen extends StatefulWidget {
   final VoidCallback onLihatSemua;
   const AdminHomeScreen({super.key, required this.onLihatSemua});
