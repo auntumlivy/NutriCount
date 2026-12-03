@@ -11,8 +11,8 @@ import 'services/data_service.dart';
 import 'services/firestore_service.dart';
 import 'theme.dart';
 
-/// Jika Firebase sudah dikonfigurasi -> Login/Sign Up + Firestore.
-/// Jika belum -> mode demo lokal (pilih masuk sebagai pengguna atau admin).
+/// Jika Firebase sudah dikonfigurasi = Login/Sign Up + Firestore.
+/// Jika belum = mode demo lokal.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   var firebaseSiap = false;
@@ -70,7 +70,7 @@ class AuthGate extends StatelessWidget {
   }
 }
 
-/// Memilih tampilan sesuai field `role` di dokumen users/{uid}:
+/// Memilih tampilan sesuai field `role`.
 /// "admin" -> AdminShell, selain itu -> MainShell (pengguna).
 class RoleGate extends StatefulWidget {
   const RoleGate({super.key});
