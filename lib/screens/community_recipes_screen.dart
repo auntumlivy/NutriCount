@@ -19,8 +19,7 @@ class CommunityRecipesScreen extends StatefulWidget {
 class _CommunityRecipesScreenState extends State<CommunityRecipesScreen> {
   static const _kategori = ['Underweight', 'Normal', 'Overweight', 'Obesitas'];
   final _fs = DataService.instance;
-  // Resep yang diunggah admin (namaPembuat 'Admin') bukan resep komunitas;
-  // makanan dari admin sekarang masuk ke Rekomendasi Makanan.
+  // makanan dari admin masuk ke Rekomendasi Makanan.
   late final _semua = _fs
       .approvedRecipesStream()
       .map((l) => l.where((r) => r.namaPembuat != 'Admin').toList());
