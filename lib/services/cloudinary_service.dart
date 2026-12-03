@@ -7,7 +7,7 @@ class CloudinaryService {
   static const String cloudName = 'rrgumdv2';
   static const String uploadPreset = 'nutricount_unsigned';
 
-  /// Unggah gambar ke Cloudinary, mengembalikan URL https.
+  /// Unggah gambar ke Cloudinary
   static Future<String> uploadImage(XFile image, {String? folder}) async {
     final uri = Uri.parse(
       'https://api.cloudinary.com/v1_1/$cloudName/image/upload',
@@ -37,8 +37,7 @@ class CloudinaryService {
     throw Exception(data['error']?['message'] ?? 'Gagal mengunggah gambar');
   }
 
-  /// Versi ringan dari URL Cloudinary (otomatis diperkecil, dikompres, dan
-  /// diubah ke format terbaik). Dipakai untuk menampilkan di daftar.
+  /// Versi ringan dari URL Cloudinary 
   static String thumb(String url, {int width = 400}) {
     if (!url.contains('/upload/')) return url;
     return url.replaceFirst(
@@ -46,7 +45,6 @@ class CloudinaryService {
   }
 
   /// URL foto makanan rekomendasi berdasarkan namanya.
-  /// Contoh: "Dada Ayam Rebus" -> nutricount/foods/dada-ayam-rebus
   static String fotoMakanan(String nama, {int width = 400}) {
     final slug = nama
         .toLowerCase()
