@@ -42,8 +42,6 @@ class BmiIndicator extends StatelessWidget {
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.visible,
                   softWrap: false,
-                  // Ukuran sama untuk semua label; kategori aktif dibedakan
-                  // lewat ketebalan dan warna, bukan ukuran.
                   style: serif(
                       size: AppText.caption,
                       weight: aktif ? FontWeight.w700 : FontWeight.w400,

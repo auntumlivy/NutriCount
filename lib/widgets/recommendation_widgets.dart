@@ -5,8 +5,7 @@ import '../utils/bmi_utils.dart';
 import 'app_widgets.dart';
 import 'recipe_widgets.dart';
 
-/// Kartu rekomendasi makanan buatan admin (tampil di halaman Rekomendasi
-/// Makanan). Semua datanya (foto, kalori, bahan, langkah) berasal dari
+/// Kartu rekomendasi makanan buatan admin. Semua datanya (foto, kalori, bahan, langkah) berasal dari
 /// Firebase yang diinput admin.
 class RecommendationCard extends StatelessWidget {
   final FoodRecommendation data;

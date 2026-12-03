@@ -15,7 +15,6 @@ DateTime _waktuCatat(DateTime hari) {
   return DateTime(hari.year, hari.month, hari.day, n.hour, n.minute);
 }
 
-/// Dialog isi manual: tambah (Create) atau ubah (Update) catatan makanan.
 /// [simpanKeDaftar] = true -> makanan juga disimpan ke daftar pilihan pribadi.
 /// Mengembalikan true jika tersimpan.
 Future<bool> showFoodDialog(
@@ -97,7 +96,6 @@ Future<bool> showFoodDialog(
 
 /// Bottom sheet "Pilih makanan": cari dan filter (Semua / Rekomendasi /
 /// Resep Komunitas). [sudahAda] = catatan di waktu makan itu, supaya memilih
-/// makanan yang sama menambah jumlahnya.
 Future<void> showPilihMakananSheet(
     BuildContext context, {
       required String waktu,

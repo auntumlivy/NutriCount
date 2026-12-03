@@ -40,7 +40,7 @@ Future<void> showFoodDetail(
 
 class _FoodDetail extends StatefulWidget {
   final String nama;
-  final String emoji; // hanya dipakai sebagai placeholder bila tidak ada foto
+  final String emoji;
   final int? kalori;
   final ScrollController scroll;
   const _FoodDetail(
@@ -105,7 +105,6 @@ class _FoodDetailState extends State<_FoodDetail> {
     return StreamBuilder<List<FoodRecommendation>>(
       stream: _rekomendasi,
       builder: (context, snapRek) {
-        // Cari rekomendasi admin dengan nama yang sama
         FoodRecommendation? rek;
         for (final r in snapRek.data ?? const <FoodRecommendation>[]) {
           if (r.nama.toLowerCase() == widget.nama.toLowerCase()) {

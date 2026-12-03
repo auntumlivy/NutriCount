@@ -1,4 +1,3 @@
-/// Resep singkat untuk makanan di daftar rekomendasi.
 /// Kunci harus sama persis dengan nama di BmiUtils (utils/bmi_utils.dart).
 class ResepBawaan {
   final String porsi;

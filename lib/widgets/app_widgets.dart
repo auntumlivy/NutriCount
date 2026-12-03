@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
 
-/// Gaya teks serif seperti di wireframe.
 TextStyle serif({
   double size = 16,
   FontWeight weight = FontWeight.w700,

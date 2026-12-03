@@ -26,7 +26,7 @@ class AuthService {
   /// Masuk dengan akun Google. Mengembalikan false jika user membatalkan pop-up.
   Future<bool> loginDenganGoogle() async {
     final googleUser = await _googleSignIn.signIn();
-    if (googleUser == null) return false; // User menutup pop-up pilih akun
+    if (googleUser == null) return false;
 
     final googleAuth = await googleUser.authentication;
     final credential = GoogleAuthProvider.credential(

@@ -4,7 +4,6 @@ import '../theme.dart';
 import 'recipe_widgets.dart';
 
 /// Kotak gambar makanan (dipakai di daftar pilih makanan dan di Beranda).
-/// Memakai [foto] (URL) bila ada, kalau tidak atau gagal dimuat tampil ikon makanan.
 class FoodThumb extends StatelessWidget {
   final String nama;
   final String? foto;

@@ -54,8 +54,8 @@ class FoodLog {
 class FoodItem {
   final String nama;
   final String emoji;
-  final int kalori; // estimasi per porsi
-  final String? id; // terisi untuk makanan buatan sendiri
+  final int kalori;
+  final String? id;
   const FoodItem(this.nama, this.emoji, this.kalori, {this.id});
 }
 
