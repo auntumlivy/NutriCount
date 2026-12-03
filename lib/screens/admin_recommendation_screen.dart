@@ -29,7 +29,7 @@ class _AdminRecommendationScreenState extends State<AdminRecommendationScreen> {
       text: data?.kalori.toString() ?? '',
     );
 
-    // kategori sekarang List<String> (boleh lebih dari satu)
+    // kategori sekarang boleh lebih dari satu
     final Set<String> kategoriDipilih =
     data != null ? data.kategori.toSet() : {'Normal'};
     String foto = data?.foto ?? '';
