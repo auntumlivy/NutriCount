@@ -6,10 +6,8 @@ import '../widgets/app_widgets.dart';
 import '../widgets/recipe_widgets.dart';
 import 'recipe_detail_screen.dart';
 
-/// Panel admin: antrean resep yang menunggu persetujuan.
+/// Panel admin
 /// Cuma tampil kalau field `role` di dokumen user = "admin"
-/// (diubah manual di Firebase Console). Penjagaan sebenarnya ada di
-/// firestore.rules, bukan di sini.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
 
