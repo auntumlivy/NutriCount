@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Warna diambil dari wireframe (hijau sage + abu-abu).
 class AppColors {
   static const sageLight = Color(0xFFCDD5AE); // judul, logo
   static const sage = Color(0xFFAEB693); // tombol
@@ -9,14 +8,14 @@ class AppColors {
   static const fieldGrey = Color(0xFFEBEBEB); // input
   static const textDark = Color(0xFF4A4A4A);
   static const textHint = Color(0xFF8A8A8A);
-  static const circleBlue = Color(0xFFC9D1DB); // lingkaran skor/kalori
+  static const circleBlue = Color(0xFFC9D1DB); // lingkaran skor kalori
   static const underweight = Color(0xFFB7D3E8);
   static const normal = Color(0xFFCDD5AE);
   static const overweight = Color(0xFFEFD9A3);
   static const obesitas = Color(0xFFE6B3A8);
 }
 
-/// Skala ukuran font. Pakai ini supaya ukuran teks konsisten di semua layar.
+/// Skala ukuran font.
 class AppText {
   static const double caption = 12; // keterangan kecil
   static const double small = 14; // teks pendukung
@@ -99,8 +98,7 @@ ThemeData buildTheme() {
   );
 }
 
-/// NavigationBar dengan sudut atas membulat (warna hijau diatur di
-/// navigationBarTheme di atas). Dipakai menggantikan NavigationBar biasa.
+/// NavigationBar
 class RoundedNavigationBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
