@@ -214,7 +214,7 @@ class _FoodRecommendationScreenState extends State<FoodRecommendationScreen> {
                           ),
                         );
                       }
-                      // Semua rekomendasi berasal dari Firebase (diinput admin).
+                      // Semua rekomendasi berasal dari Firebase.
                       final dariAdmin = recSnap.data!
                           .where((r) => r.kategori.contains(aktif))
                           .toList();
