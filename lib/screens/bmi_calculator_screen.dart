@@ -43,7 +43,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
     _muatTerakhir();
   }
 
-  /// Isi kembali isian + hasil dari perhitungan terakhir (tersimpan per akun).
+  /// hasil dari perhitungan terakhir tersimpan per akun.
   /// Kalau belum pernah menghitung, isi usia dari tanggal lahir profil.
   Future<void> _muatTerakhir() async {
     final u = await _fs.getUser();
@@ -84,7 +84,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
   void _snack(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  /// Hitung BMI, kategori, kalori, dan berat ideal, lalu tampilkan hasilnya.
+  /// menghitung BMI, kategori, kalori, dan berat ideal, lalu tampilkan hasilnya.
   void _terapkan(int usia, double tinggi, double berat) {
     final bmi = BmiUtils.hitungBmi(berat, tinggi);
     final kat = BmiUtils.kategori(bmi);
@@ -127,7 +127,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
     }
     _terapkan(usia, tinggi, berat);
 
-    // Simpan isian terakhir supaya tetap ada setelah logout dan login lagi.
+    // menyimpan isian terakhir supaya tetap ada setelah logout dan login lagi.
     unawaited(_fs.updateUser({
       'kalkulator': {
         'usia': usia,
@@ -391,7 +391,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
   Widget _genderAvatar(bool pria) {
     final selected = _pria == pria;
 
-    // Warna pastel: biru lembut untuk pria, pink lembut untuk wanita
+    // biru untuk laki-laki, pink untuk perempuan
     final bg = pria ? const Color(0xFFCFE3F3) : const Color(0xFFF8D7E3);
     final fg = pria ? const Color(0xFF6A9BC3) : const Color(0xFFD98BAA);
 
