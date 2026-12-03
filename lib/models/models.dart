@@ -1,4 +1,3 @@
-/// Model murni (tanpa dependensi Firebase).
 class BmiRecord {
   final String id;
   final int usia;
@@ -33,8 +32,8 @@ class FoodLog {
   final String hari; // yyyy-MM-dd
   final DateTime tanggal;
 
-  /// true = makanan dari daftar admin / resep (kalori tidak boleh diubah user).
-  /// false = makanan input user sendiri (boleh diedit).
+  /// true = makanan dari daftar admin kalori tidak boleh diubah user.
+  /// false = makanan input user boleh diedit oleh user pemilik resep.
   final bool dariAdmin;
 
   FoodLog({
