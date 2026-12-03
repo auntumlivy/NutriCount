@@ -3,7 +3,7 @@ import '../services/data_service.dart';
 import '../theme.dart';
 import '../widgets/app_widgets.dart';
 
-/// Akun admin: info singkat + keluar.
+/// Akun admin: info singkat dan tombol logout.
 class AdminAccountScreen extends StatefulWidget {
   const AdminAccountScreen({super.key});
 
