@@ -60,8 +60,6 @@ class FoodItem {
   const FoodItem(this.nama, this.emoji, this.kalori, {this.id});
 }
 
-/// Rekomendasi makanan yang diinput admin untuk kategori BMI tertentu.
-/// Tampil di halaman Rekomendasi Makanan sesuai kategori BMI pengguna.
 class FoodRecommendation {
   final String id;
   final String nama;
@@ -101,7 +99,6 @@ class FoodRecommendation {
   );
 }
 
-/// Status resep kiriman user.
 class RecipeStatus {
   static const pending = 'pending';
   static const approved = 'approved';
@@ -109,7 +106,6 @@ class RecipeStatus {
   static const private = 'private'; // Resep pribadi milik user (tanpa ACC admin)
 }
 
-/// Resep yang dikirim user (komunitas perlu persetujuan admin, pribadi langsung tampil).
 class Recipe {
   final String id;
   final String judul;
