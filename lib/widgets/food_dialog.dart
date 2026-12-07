@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../screens/recipe_form_screen.dart';
 import '../services/data_service.dart';
 import '../theme.dart';
 import '../utils/bmi_utils.dart';
@@ -62,7 +63,6 @@ Future<bool> showFoodDialog(
                   content: Text('Isi nama makanan dan kalori dengan benar.')));
               return;
             }
-            // Tidak di-await: data langsung tampil dan disinkronkan di latar belakang.
             if (existing == null) {
               if (simpanKeDaftar) {
                 unawaited(
@@ -95,7 +95,7 @@ Future<bool> showFoodDialog(
 }
 
 /// Bottom sheet "Pilih makanan": cari dan filter (Semua / Rekomendasi /
-/// Resep Komunitas). [sudahAda] = catatan di waktu makan itu, supaya memilih
+/// Resep Saya / Resep Komunitas).
 Future<void> showPilihMakananSheet(
     BuildContext context, {
       required String waktu,
@@ -118,11 +118,12 @@ Future<void> showPilihMakananSheet(
   );
 }
 
-enum _Filter { semua, rekomendasi, resep }
+enum _Filter { semua, rekomendasi, resepSaya, resep }
 
 const _namaFilter = {
   _Filter.semua: 'Semua',
   _Filter.rekomendasi: 'Rekomendasi',
+  _Filter.resepSaya: 'Resep Saya',
   _Filter.resep: 'Resep Komunitas',
 };
 
@@ -131,9 +132,11 @@ class _Pilihan {
   final String emoji;
   final int kalori;
   final String foto;
-  final String? idCustom; // terisi untuk makanan buatan sendiri
-  final bool resep; // true = dari resep komunitas
-  bool get dariAdmin => idCustom == null;
+  final String? idCustom;
+  final bool resep;
+  final bool pribadi;
+
+  bool get dariAdmin => idCustom == null && !pribadi;
 
   const _Pilihan({
     required this.nama,
@@ -142,6 +145,7 @@ class _Pilihan {
     this.foto = '',
     this.idCustom,
     this.resep = false,
+    this.pribadi = false,
   });
 }
 
@@ -166,6 +170,8 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
   final _fs = DataService.instance;
   final _cari = TextEditingController();
   late final Stream<List<FoodItem>> _customS = _fs.customFoodsStream();
+  late final Stream<List<Recipe>> _resepPribadiS =
+  _fs.myPrivateRecipesStream();
   late final Stream<List<Recipe>> _resepS = _fs.approvedRecipesStream();
   late final Stream<List<FoodRecommendation>> _recS =
   _fs.recommendationsStream();
@@ -175,15 +181,29 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
   _Pilihan _dariRekom(FoodRecommendation r) =>
       _Pilihan(nama: r.nama, emoji: '🍽️', kalori: r.kalori, foto: r.foto);
 
-  List<_Pilihan> _susun(List<FoodItem> custom, List<Recipe> resep,
-      List<FoodRecommendation> rekomSemua) {
+  List<_Pilihan> _susun(
+      List<FoodItem> custom,
+      List<Recipe> resepPribadi,
+      List<Recipe> resep,
+      List<FoodRecommendation> rekomSemua,
+      ) {
     final q = _q.toLowerCase();
 
     final milikku = custom
         .map((f) => _Pilihan(
         nama: f.nama, emoji: f.emoji, kalori: f.kalori, idCustom: f.id))
         .toList();
-    // Katalog = semua makanan dari admin (Firebase), A-Z tanpa nama ganda.
+
+    final pribadiList = resepPribadi
+        .map((r) => _Pilihan(
+      nama: r.judul,
+      emoji: '🍽️',
+      kalori: r.kalori,
+      foto: r.foto,
+      pribadi: true,
+    ))
+        .toList();
+
     final unik = <String, FoodRecommendation>{};
     for (final r in rekomSemua) {
       unik.putIfAbsent(r.nama, () => r);
@@ -211,11 +231,14 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
       case _Filter.rekomendasi:
         dasar = rekom;
         break;
+      case _Filter.resepSaya:
+        dasar = [...pribadiList, ...milikku];
+        break;
       case _Filter.resep:
         dasar = komunitas;
         break;
       case _Filter.semua:
-        dasar = [...milikku, ...katalog, ...komunitas];
+        dasar = [...pribadiList, ...milikku, ...katalog, ...komunitas];
         break;
     }
     return dasar.where((p) => p.nama.toLowerCase().contains(q)).toList();
@@ -246,6 +269,17 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
         duration: const Duration(seconds: 2)));
   }
 
+  Future<void> _bukaFormResepPribadi() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => const RecipeFormScreen(defaultPrivate: true)),
+    );
+    if (mounted) {
+      setState(() => _filter = _Filter.resepSaya);
+    }
+  }
+
   @override
   void dispose() {
     _cari.dispose();
@@ -254,6 +288,7 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
 
   Widget _baris(_Pilihan p) {
     final sub = StringBuffer('±${p.kalori} kkal');
+    if (p.pribadi) sub.write(' • resep pribadi');
     if (p.resep) sub.write(' • resep komunitas');
     if (p.idCustom != null) sub.write(' • buatanmu');
 
@@ -315,67 +350,92 @@ class _PilihMakananSheetState extends State<_PilihMakananSheet> {
             stream: _customS,
             builder: (context, customSnap) {
               return StreamBuilder<List<Recipe>>(
-                stream: _resepS,
-                builder: (context, resepSnap) {
-                  return StreamBuilder<List<FoodRecommendation>>(
-                    stream: _recS,
-                    builder: (context, recSnap) {
-                      final daftar = _susun(customSnap.data ?? [],
-                          resepSnap.data ?? [], recSnap.data ?? []);
+                stream: _resepPribadiS,
+                builder: (context, pribadiSnap) {
+                  return StreamBuilder<List<Recipe>>(
+                    stream: _resepS,
+                    builder: (context, resepSnap) {
+                      return StreamBuilder<List<FoodRecommendation>>(
+                        stream: _recS,
+                        builder: (context, recSnap) {
+                          final daftar = _susun(
+                            customSnap.data ?? [],
+                            pribadiSnap.data ?? [],
+                            resepSnap.data ?? [],
+                            recSnap.data ?? [],
+                          );
 
-                      return Column(
-                        children: [
-                          Text('Pilih makanan • ${widget.waktu}',
-                              style: serif(size: AppText.subtitle)),
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _cari,
-                            onChanged: (v) => setState(() => _q = v.trim()),
-                            decoration: const InputDecoration(
-                                hintText: 'Cari makanan...',
-                                prefixIcon: Icon(Icons.search)),
-                          ),
-                          const SizedBox(height: 10),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final f in _Filter.values)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: ChoiceChip(
-                                      label: Text(_namaFilter[f]!),
-                                      selected: _filter == f,
-                                      showCheckmark: true,
-                                      selectedColor: AppColors.sage,
-                                      backgroundColor: AppColors.fieldGrey,
-                                      side: BorderSide.none,
-                                      onSelected: (_) =>
-                                          setState(() => _filter = f),
-                                    ),
+                          return Column(
+                            children: [
+                              Text('Pilih makanan • ${widget.waktu}',
+                                  style: serif(size: AppText.subtitle)),
+                              const SizedBox(height: 12),
+                              TextField(
+                                controller: _cari,
+                                onChanged: (v) => setState(() => _q = v.trim()),
+                                decoration: const InputDecoration(
+                                    hintText: 'Cari makanan...',
+                                    prefixIcon: Icon(Icons.search)),
+                              ),
+                              const SizedBox(height: 10),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    for (final f in _Filter.values)
+                                      Padding(
+                                        padding:
+                                        const EdgeInsets.only(right: 8),
+                                        child: ChoiceChip(
+                                          label: Text(_namaFilter[f]!),
+                                          selected: _filter == f,
+                                          showCheckmark: true,
+                                          selectedColor: AppColors.sage,
+                                          backgroundColor: AppColors.fieldGrey,
+                                          side: BorderSide.none,
+                                          onSelected: (_) =>
+                                              setState(() => _filter = f),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: _bukaFormResepPribadi,
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: const Text('Buat Resep Pribadi'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.sageDark,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 4),
                                   ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Expanded(
-                            child: daftar.isEmpty
-                                ? const Center(
-                              child: Text('Makanan tidak ditemukan.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      color: AppColors.textHint)),
-                            )
-                                : ListView.separated(
-                              itemCount: daftar.length,
-                              separatorBuilder: (_, __) => Divider(
-                                  height: 1,
-                                  color: AppColors.sageLight
-                                      .withValues(alpha: 0.7)),
-                              itemBuilder: (_, i) => _baris(daftar[i]),
-                            ),
-                          ),
-                        ],
+                                ),
+                              ),
+                              Expanded(
+                                child: daftar.isEmpty
+                                    ? Center(
+                                  child: Text(
+                                      _filter == _Filter.resepSaya
+                                          ? 'Belum ada resep pribadi.\nTekan "+ Buat Resep Pribadi" di atas.'
+                                          : 'Makanan tidak ditemukan.',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                          color: AppColors.textHint)),
+                                )
+                                    : ListView.separated(
+                                  itemCount: daftar.length,
+                                  separatorBuilder: (_, __) => Divider(
+                                      height: 1,
+                                      color: AppColors.sageLight
+                                          .withValues(alpha: 0.7)),
+                                  itemBuilder: (_, i) => _baris(daftar[i]),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       );
                     },
                   );

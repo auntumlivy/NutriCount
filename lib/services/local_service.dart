@@ -208,6 +208,18 @@ class LocalService implements DataService {
   Future<void> deleteCustomFood(String id) async =>
       _custom.set(_custom.items.where((f) => f.id != id).toList());
 
+  @override
+  Future<void> addPrivateRecipe(Recipe r) async {
+    _recipes.set([
+      r.copyWith(id: _id(), uid: 'lokal', status: RecipeStatus.private),
+      ..._recipes.items,
+    ]);
+  }
+
+  @override
+  Stream<List<Recipe>> myPrivateRecipesStream() => _recipes
+      .watch()
+      .map((l) => l.where((r) => r.status == RecipeStatus.private).toList());
   // ---------- RESEP KOMUNITAS ----------
   @override
   Future<void> submitRecipe(Recipe r) async {

@@ -33,6 +33,8 @@ abstract class DataService {
 
   // ---------- RESEP KOMUNITAS ----------
   /// User kirim resep -> status otomatis "pending".
+  Future<void> addPrivateRecipe(Recipe r);
+  Stream<List<Recipe>> myPrivateRecipesStream();
   Future<void> submitRecipe(Recipe r);
 
   /// Resep yang sudah disetujui (dilihat semua user).

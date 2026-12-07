@@ -11,8 +11,7 @@ import 'services/data_service.dart';
 import 'services/firestore_service.dart';
 import 'theme.dart';
 
-/// Jika Firebase sudah dikonfigurasi = Login/Sign Up + Firestore.
-/// Jika belum = mode demo lokal.
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   var firebaseSiap = false;

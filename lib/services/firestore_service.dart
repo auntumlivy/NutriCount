@@ -218,6 +218,27 @@ class FirestoreService implements DataService {
   @override
   Future<void> deleteCustomFood(String id) => _custom.doc(id).delete();
 
+  @override
+  Future<void> addPrivateRecipe(Recipe r) => _recipes.add({
+    'judul': r.judul,
+    'deskripsi': r.deskripsi,
+    'bahan': r.bahan,
+    'langkah': r.langkah,
+    'kalori': r.kalori,
+    'kategoriBMI': r.kategoriBMI,
+    'sumberUrl': r.sumberUrl,
+    'foto': r.foto,
+    'uid': _uid,
+    'namaPembuat': r.namaPembuat,
+    'status': RecipeStatus.private,
+    'alasanTolak': '',
+    'dibuat': Timestamp.now(),
+  });
+
+  @override
+  Stream<List<Recipe>> myPrivateRecipesStream() =>
+      _recipeStream(_recipes.where('uid', isEqualTo: _uid))
+          .map((l) => l.where((r) => r.status == RecipeStatus.private).toList());
   // ---------- RESEP KOMUNITAS ----------
   CollectionReference<Map<String, dynamic>> get _recipes =>
       _db.collection('recipes');

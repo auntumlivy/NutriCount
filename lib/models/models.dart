@@ -47,6 +47,7 @@ class FoodLog {
     required this.tanggal,
     this.dariAdmin = false, // baru
   });
+
   /// Total kalori = kalori per porsi x jumlah.
   int get total => kalori * jumlah;
 }
@@ -87,17 +88,17 @@ class FoodRecommendation {
   });
 
   FoodRecommendation copyWith({String? id}) => FoodRecommendation(
-        id: id ?? this.id,
-        nama: nama,
-        kalori: kalori,
-        porsi: porsi,
-        deskripsi: deskripsi,
-        bahan: bahan,
-        langkah: langkah,
-        foto: foto,
-        kategori: kategori,
-        dibuat: dibuat,
-      );
+    id: id ?? this.id,
+    nama: nama,
+    kalori: kalori,
+    porsi: porsi,
+    deskripsi: deskripsi,
+    bahan: bahan,
+    langkah: langkah,
+    foto: foto,
+    kategori: kategori,
+    dibuat: dibuat,
+  );
 }
 
 /// Status resep kiriman user.
@@ -105,9 +106,10 @@ class RecipeStatus {
   static const pending = 'pending';
   static const approved = 'approved';
   static const rejected = 'rejected';
+  static const private = 'private'; // Resep pribadi milik user (tanpa ACC admin)
 }
 
-/// Resep yang dikirim user dan harus disetujui admin dulu.
+/// Resep yang dikirim user (komunitas perlu persetujuan admin, pribadi langsung tampil).
 class Recipe {
   final String id;
   final String judul;
