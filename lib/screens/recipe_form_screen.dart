@@ -10,14 +10,17 @@ import '../theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/recipe_widgets.dart';
 
-/// Form user untuk mengirim resep. Setelah dikirim, status = menunggu admin.
-/// Kalau [awal] diisi, form dipakai untuk mengedit resep itu. Edit oleh
-/// pembuat mengembalikan status ke menunggu (perlu disetujui admin lagi).
 class RecipeFormScreen extends StatefulWidget {
-  /// true = admin (edit resep tanpa mengubah statusnya).
   final bool adminMode;
+  final bool defaultPrivate;
   final Recipe? awal;
-  const RecipeFormScreen({super.key, this.adminMode = false, this.awal});
+
+  const RecipeFormScreen({
+    super.key,
+    this.adminMode = false,
+    this.defaultPrivate = false,
+    this.awal,
+  });
 
   @override
   State<RecipeFormScreen> createState() => _RecipeFormScreenState();
@@ -32,10 +35,11 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
   final _kalori = TextEditingController();
   final _sumber = TextEditingController();
   bool _loading = false;
+  bool _isPrivate = false;
   String _kategoriBMI = 'Semua Kategori';
-  XFile? _fotoFile; // file asli untuk diunggah ke Cloudinary
-  Uint8List? _foto; // hanya untuk pratinjau
-  String _fotoLama = ''; // URL foto yang sudah tersimpan (mode edit)
+  XFile? _fotoFile;
+  Uint8List? _foto;
+  String _fotoLama = '';
 
   bool get _ubah => widget.awal != null;
 
@@ -43,7 +47,11 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
   void initState() {
     super.initState();
     final a = widget.awal;
-    if (a == null) return;
+    if (a == null) {
+      _isPrivate = widget.defaultPrivate;
+      return;
+    }
+    _isPrivate = a.status == RecipeStatus.private;
     _judul.text = a.judul;
     _deskripsi.text = a.deskripsi;
     _bahan.text = a.bahan.join('\n');
@@ -204,13 +212,74 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
     );
   }
 
+  Widget _pemilihTujuan() {
+    if (widget.adminMode || _ubah) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('SIMPAN SEBAGAI',
+              style: serif(
+                  size: AppText.small,
+                  weight: FontWeight.w400,
+                  color: AppColors.textHint,
+                  spacing: 2)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: ChoiceChip(
+                  label: const SizedBox(
+                    width: double.infinity,
+                    child: Text('Resep Pribadi', textAlign: TextAlign.center),
+                  ),
+                  selected: _isPrivate,
+                  selectedColor: AppColors.sage,
+                  labelStyle: TextStyle(
+                    color: _isPrivate ? Colors.white : AppColors.textDark,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  backgroundColor: AppColors.fieldGrey,
+                  side: BorderSide.none,
+                  onSelected: _loading
+                      ? null
+                      : (_) => setState(() => _isPrivate = true),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ChoiceChip(
+                  label: const SizedBox(
+                    width: double.infinity,
+                    child: Text('Resep Komunitas', textAlign: TextAlign.center),
+                  ),
+                  selected: !_isPrivate,
+                  selectedColor: AppColors.sage,
+                  labelStyle: TextStyle(
+                    color: !_isPrivate ? Colors.white : AppColors.textDark,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  backgroundColor: AppColors.fieldGrey,
+                  side: BorderSide.none,
+                  onSelected: _loading
+                      ? null
+                      : (_) => setState(() => _isPrivate = false),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _kirim() async {
     if (!_form.currentState!.validate()) return;
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     setState(() => _loading = true);
     try {
-      // 1) Unggah foto dulu (kalau ada), ambil URL-nya.
       var fotoUrl = _fotoLama;
       if (_fotoFile != null) {
         try {
@@ -222,13 +291,14 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
         }
       }
 
-      // 2) Simpan resep (hanya URL foto yang masuk ke Firestore).
       final u = await DataService.instance.getUser();
       final nama = ((u?['nama'] ?? '') as String).trim();
       final resep = Recipe(
         id: widget.awal?.id ?? '',
         uid: widget.awal?.uid ?? '',
-        status: widget.awal?.status ?? RecipeStatus.pending,
+        status: _isPrivate
+            ? RecipeStatus.private
+            : (widget.awal?.status ?? RecipeStatus.pending),
         alasanTolak: widget.awal?.alasanTolak ?? '',
         judul: _judul.text.trim(),
         deskripsi: _deskripsi.text.trim(),
@@ -241,32 +311,37 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
         namaPembuat: _ubah
             ? widget.awal!.namaPembuat
             : (widget.adminMode
-                ? 'Admin'
-                : (nama.isEmpty ? 'Anonim' : nama)),
+            ? 'Admin'
+            : (nama.isEmpty ? 'Anonim' : nama)),
         dibuat: widget.awal?.dibuat ?? DateTime.now(),
       );
+
       final Future<void> aksi;
       if (_ubah) {
-        // Edit oleh pembuat -> kembali ke Menunggu; edit oleh admin -> status tetap.
-        aksi = DataService.instance
-            .updateRecipe(resep, ulangTinjau: !widget.adminMode);
+        final perluTinjau = !widget.adminMode && !_isPrivate;
+        aksi =
+            DataService.instance.updateRecipe(resep, ulangTinjau: perluTinjau);
       } else if (widget.adminMode) {
         aksi = DataService.instance.adminAddRecipe(resep);
+      } else if (_isPrivate) {
+        aksi = DataService.instance.addPrivateRecipe(resep);
       } else {
         aksi = DataService.instance.submitRecipe(resep);
       }
+
       await aksi.timeout(const Duration(seconds: 30));
       messenger.showSnackBar(SnackBar(
           content: Text(_ubah
-              ? (widget.adminMode
-                  ? 'Perubahan resep disimpan.'
-                  : 'Perubahan disimpan. Resep menunggu persetujuan admin.')
+              ? (widget.adminMode || _isPrivate
+              ? 'Perubahan resep disimpan.'
+              : 'Perubahan disimpan. Resep menunggu persetujuan admin.')
               : (widget.adminMode
-                  ? 'Resep diterbitkan.'
-                  : 'Resep terkirim. Menunggu persetujuan admin.'))));
+              ? 'Resep diterbitkan.'
+              : (_isPrivate
+              ? 'Resep pribadi berhasil ditambahkan ke akunmu!'
+              : 'Resep terkirim. Menunggu persetujuan admin.')))));
       nav.pop(true);
     } on TimeoutException {
-      // Hanya untuk simpan ke Firestore (foto sudah terunggah).
       messenger.showSnackBar(const SnackBar(
           content: Text('Koneksi lambat. Resep akan tersimpan saat online.')));
       nav.pop(true);
@@ -324,6 +399,16 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final keterangan = _ubah
+        ? (widget.adminMode || _isPrivate
+        ? 'Perubahan langsung tersimpan.'
+        : 'Setelah disimpan, resep masuk ke daftar Menunggu dan dicek admin lagi sebelum tampil di Resep Komunitas.')
+        : (widget.adminMode
+        ? 'Resep dari admin langsung tampil ke semua pengguna.'
+        : (_isPrivate
+        ? 'Resep langsung tersimpan di akunmu tanpa perlu persetujuan admin dan hanya muncul di akunmu.'
+        : 'Resep akan dicek admin dulu sebelum tampil ke pengguna lain.'));
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -333,7 +418,9 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
         title: Text(
             _ubah
                 ? 'Edit Resep'
-                : (widget.adminMode ? 'Tambah Resep (Admin)' : 'Kirim Resep'),
+                : (widget.adminMode
+                ? 'Tambah Resep (Admin)'
+                : (_isPrivate ? 'Buat Resep Pribadi' : 'Kirim Resep')),
             style: serif(size: AppText.section)),
       ),
       body: SafeArea(
@@ -344,14 +431,8 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                    _ubah
-                        ? (widget.adminMode
-                            ? 'Perubahan langsung tersimpan tanpa mengubah status resep.'
-                            : 'Setelah disimpan, resep masuk ke daftar Menunggu dan dicek admin lagi sebelum tampil di Resep Komunitas.')
-                        : (widget.adminMode
-                            ? 'Resep dari admin langsung tampil ke semua pengguna.'
-                            : 'Resep akan dicek admin dulu sebelum tampil ke pengguna lain.'),
+                _pemilihTujuan(),
+                Text(keterangan,
                     style: const TextStyle(color: AppColors.textHint)),
                 const SizedBox(height: 20),
                 _kolomFoto(),
@@ -366,10 +447,17 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                   value: _kategoriBMI,
                   decoration: const InputDecoration(labelText: 'Kategori BMI'),
                   items: const [
-                    'Semua Kategori', 'Underweight', 'Normal',
-                    'Overweight', 'Obesitas',
-                  ].map((k) => DropdownMenuItem(value: k, child: Text(k))).toList(),
-                  onChanged: _loading ? null : (v) {
+                    'Semua Kategori',
+                    'Underweight',
+                    'Normal',
+                    'Overweight',
+                    'Obesitas',
+                  ]
+                      .map((k) => DropdownMenuItem(value: k, child: Text(k)))
+                      .toList(),
+                  onChanged: _loading
+                      ? null
+                      : (v) {
                     if (v != null) setState(() => _kategoriBMI = v);
                   },
                 ),
@@ -410,8 +498,10 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
                     label: _ubah
                         ? 'Simpan Perubahan'
                         : (widget.adminMode
-                            ? 'Terbitkan Resep'
-                            : 'Kirim untuk Ditinjau'),
+                        ? 'Terbitkan Resep'
+                        : (_isPrivate
+                        ? 'Simpan Resep Pribadi'
+                        : 'Kirim untuk Ditinjau')),
                     onPressed: _kirim,
                     loading: _loading),
               ],

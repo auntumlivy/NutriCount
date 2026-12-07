@@ -7,13 +7,14 @@ import '../services/cloudinary_service.dart';
 import '../theme.dart';
 import 'app_widgets.dart';
 
-/// Label kecil status resep: Menunggu / Disetujui / Ditolak.
 class StatusChip extends StatelessWidget {
   final String status;
   const StatusChip(this.status, {super.key});
 
   @override
   Widget build(BuildContext context) {
+    if (status == RecipeStatus.private) return const SizedBox.shrink();
+
     String label = 'Belum disetujui';
     Color warna = AppColors.overweight;
     if (status == RecipeStatus.approved) {
@@ -36,7 +37,6 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-/// Foto resep. Mendukung URL Cloudinary (baru) dan base64 (data lama).
 class RecipePhoto extends StatefulWidget {
   final String data;
   final double? width;
@@ -56,7 +56,7 @@ class RecipePhoto extends StatefulWidget {
 }
 
 class _RecipePhotoState extends State<RecipePhoto> {
-  Uint8List? _bytes; // hanya untuk foto lama (base64)
+  Uint8List? _bytes;
 
   bool get _adalahUrl => widget.data.startsWith('http');
 
@@ -139,7 +139,6 @@ class _RecipePhotoState extends State<RecipePhoto> {
   }
 }
 
-/// Kartu satu resep di daftar (dengan foto kecil kalau ada).
 class RecipeCard extends StatelessWidget {
   final Recipe resep;
   final VoidCallback onTap;
@@ -221,7 +220,6 @@ class RecipeCard extends StatelessWidget {
   }
 }
 
-/// Baris menu dengan ikon + panah (dipakai di Profil).
 class MenuTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -261,7 +259,6 @@ class MenuTile extends StatelessWidget {
   }
 }
 
-/// Tampilan kosong / pesan (daftar kosong, akses ditolak, error).
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String text;
